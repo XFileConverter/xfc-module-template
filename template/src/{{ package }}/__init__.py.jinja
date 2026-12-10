@@ -1,1 +1,6 @@
+{%- if description | length <= 94 -%}
 """{{ description }}"""
+{%- else -%}
+"""{{ description | wordwrap(96) }}
+"""
+{%- endif %}

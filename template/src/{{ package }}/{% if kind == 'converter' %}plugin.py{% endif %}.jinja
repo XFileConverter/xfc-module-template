@@ -11,7 +11,12 @@ from xfc_core.converter import Converter, Job, Progress, Result
 
 
 class {{ class_name }}Converter(Converter):
+{%- if description | length <= 90 %}
     """{{ description }}"""
+{%- else %}
+    """{{ description | wordwrap(88) | indent(4) }}
+    """
+{%- endif %}
 
     def convert(self, job: Job, progress: Progress) -> Result:
         # job.source / job.target: format ids of this step

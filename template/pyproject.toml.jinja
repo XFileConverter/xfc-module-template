@@ -58,7 +58,7 @@ entry = "{{ package }}.plugin:{{ class_name }}Converter"
 # [[tool.xfc.formats]]
 # id = "image/png"                 # MIME type
 # extensions = ["png"]
-# magic = [{ offset = 0, hex = "89504e470d0a1a0a" }]
+# magic = [{ offset = 0, hex = "89504e470d0a1a0a" }]   # alternatives; "??" = any byte
 # label = "PNG image"
 # category = "image"
 
@@ -68,7 +68,8 @@ entry = "{{ package }}.plugin:{{ class_name }}Converter"
 # from = ["image/png"]
 # to = ["xfc/raster"]
 # cost = 1
-# options = "{{ package }}.options:SCHEMA"
+# [tool.xfc.conversions.options]   # per-job options, same field spec as config fields
+# quality = { type = "int", default = 90, min = 1, max = 100, label = "Quality" }
 {%- elif kind == 'format' %}
 
 [[tool.xfc.formats]]
@@ -76,6 +77,9 @@ id = "xfc/{{ name }}"
 internal = true
 version = 1
 label = "{{ description }}"
+# The class that carries this format between processes, with __xfc_dump__() and
+# __xfc_load__(meta, buffers); see xfc-core's DESIGN.md.
+# api = "{{ package }}.api:{{ class_name }}"
 {%- elif kind == 'entrypoint' %}
 
 [tool.xfc.entrypoint]
