@@ -1,0 +1,98 @@
+# Copier template for XFileConverter modules.
+#   copier copy gh:XFileConverter/xfc-module-template xfc-conv-foo
+#   copier update            # later, inside a generated repo, to pull template changes
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+_templates_suffix: .jinja
+
+kind:
+  type: str
+  help: What kind of module is this?
+  choices:
+    "Converter: converts between formats": converter
+    "Format: defines an internal format (xfc/<name>)": format
+    "Entry point: user-facing program such as the CLI": entrypoint
+    "Library: shared code for other modules": library
+    "Core (xfc-core only)": core
+    "Manager (xfc-manager only)": manager
+  default: converter
+
+name:
+  type: str
+  help: 'Short name, lowercase with dashes, e.g. "pillow" -> conv.pillow / xfc-conv-pillow'
+  when: "{{ kind not in ['core', 'manager'] }}"
+  default: "{{ kind if kind in ['core', 'manager'] else '' }}"
+  validator: >-
+    {% if not (name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Use lowercase letters and digits, separated by single dashes.
+    {% elif kind == 'entrypoint' and name in ['core', 'manager', 'dev', 'docs', 'registry', 'module-template', 'launcher-stub', 'distribution', 'conv', 'format', 'lib'] %}
+    "{{ name }}" collides with an infrastructure repo name.
+    {% endif %}
+
+description:
+  type: str
+  help: One-line description (shown in the registry)
+  validator: "{% if not description.strip() %}Please write a short description.{% endif %}"
+
+license:
+  type: str
+  help: License of this module
+  choices: [MIT, Apache-2.0, MPL-2.0, LGPL-3.0-or-later, GPL-3.0-or-later]
+  default: MIT
+
+author:
+  type: str
+  help: Author or copyright holder (used in the license)
+  default: XFileConverter contributors
+
+core_requirement:
+  type: str
+  help: Supported xfc-core versions
+  when: "{{ kind != 'core' }}"
+  default: ">=0.1,<1"
+
+# ---- computed values (not asked) ----
+python_min:
+  type: str
+  when: false
+  default: "3.13"
+
+module_id:
+  type: str
+  when: false
+  default: >-
+    {%- if kind in ['core', 'manager'] -%}xfc.{{ kind }}
+    {%- else -%}{{ {'entrypoint': 'entry', 'converter': 'conv', 'format': 'fmt', 'library': 'lib'}[kind] }}.{{ name }}
+    {%- endif -%}
+
+repo_name:
+  type: str
+  when: false
+  default: >-
+    {%- if kind in ['core', 'manager'] -%}xfc-{{ kind }}
+    {%- else -%}{{ {'entrypoint': 'xfc-', 'converter': 'xfc-conv-', 'format': 'xfc-format-', 'library': 'xfc-lib-'}[kind] }}{{ name }}
+    {%- endif -%}
+
+package:
+  type: str
+  when: false
+  default: "{{ repo_name | replace('-', '_') }}"
+
+class_name:
+  type: str
+  when: false
+  default: "{{ name.split('-') | map('capitalize') | join }}"
+
+_message_after_copy: |
+  Created {{ repo_name }} ({{ module_id }}).
+
+  Next steps:
+    cd {{ _copier_conf.dst_path }}
+    git init -b main && uv lock && git add -A && git commit -m "Initial scaffold"
+    gh repo create XFileConverter/{{ repo_name }} --public --source . --push
+  (xfc-dev's `./xfcdev.py new-module` does all of this for you.)
+  {%- if license != 'MIT' %}
+
+  Add the full {{ license }} license text as LICENSE (https://spdx.org/licenses/{{ license }}.html).
+  {%- endif %}

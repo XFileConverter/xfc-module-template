@@ -1,0 +1,101 @@
+[project]
+name = "{{ repo_name }}"
+version = "0.1.0"
+description = "{{ description }}"
+readme = "README.md"
+license = "{{ license }}"
+requires-python = ">={{ python_min }}"
+authors = [{ name = "{{ author }}" }]
+{%- if kind in ['core', 'manager'] %}
+# Must stay empty: {{ kind }} runs on the bare runtime Python (standard library only).
+dependencies = []
+{%- else %}
+# Python packages this module needs at runtime. The manager installs them into this
+# module's own environment. Never list other XFC modules here; use [tool.xfc.requires].
+dependencies = []
+{%- endif %}
+
+[project.urls]
+Repository = "https://github.com/XFileConverter/{{ repo_name }}"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+{%- if kind != 'core' %}
+    "xfc-core",  # provided by the manager at runtime; installed here only for development
+{%- endif %}
+]
+{%- if kind != 'core' %}
+
+[tool.uv.sources]
+xfc-core = { git = "https://github.com/XFileConverter/xfc-core", branch = "main" }
+{%- endif %}
+
+[build-system]
+requires = ["uv_build>=0.13,<1"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------------------
+# XFileConverter manifest (schema 1). Reference: xfc-docs/conventions.md
+# ---------------------------------------------------------------------------
+[tool.xfc]
+schema = 1
+id = "{{ module_id }}"
+kind = "{{ kind }}"
+platforms = ["linux", "macos", "windows"]
+{%- if kind != 'core' %}
+
+[tool.xfc.requires]
+"xfc.core" = "{{ core_requirement }}"
+{%- endif %}
+{%- if kind == 'converter' %}
+
+[tool.xfc.converter]
+entry = "{{ package }}.plugin:{{ class_name }}Converter"
+
+# Formats this module reads or writes. Declare only what you use; declarations from all
+# installed modules are merged, so it's fine if another module declares the same format.
+# [[tool.xfc.formats]]
+# id = "image/png"                 # MIME type
+# extensions = ["png"]
+# magic = [{ offset = 0, hex = "89504e470d0a1a0a" }]
+# label = "PNG image"
+# category = "image"
+
+# What this converter can do. Internal formats (xfc/<name>) need a [tool.xfc.requires]
+# entry on the format module that defines them, e.g. "fmt.raster" = ">=1,<2".
+# [[tool.xfc.conversions]]
+# from = ["image/png"]
+# to = ["xfc/raster"]
+# cost = 1
+# options = "{{ package }}.options:SCHEMA"
+{%- elif kind == 'format' %}
+
+[[tool.xfc.formats]]
+id = "xfc/{{ name }}"
+internal = true
+version = 1
+label = "{{ description }}"
+{%- elif kind == 'entrypoint' %}
+
+[tool.xfc.entrypoint]
+launcher = "xfc-{{ name }}"
+target = "{{ package }}.main:run"
+windowed = false
+{%- endif %}
+
+# Persistent per-module settings, stored in <root>/config/{{ module_id }}.toml.
+# [tool.xfc.config]
+# schema-version = 1
+# [tool.xfc.config.fields]
+# example = { type = "int", default = 1, label = "Example setting" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

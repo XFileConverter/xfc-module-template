@@ -1,0 +1,52 @@
+# Renders the template for every module kind and checks that the result is a valid,
+# lint-clean module whose tests pass.
+name: Template CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render ${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [core, manager, converter, format, entrypoint, library]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v5
+        with:
+          repository: XFileConverter/.github
+          ref: v1
+          path: .xfc-ci
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - name: Render
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          args=(--defaults --vcs-ref HEAD --data "kind=$KIND" --data "description=Example $KIND")
+          if [ "$KIND" != core ] && [ "$KIND" != manager ]; then args+=(--data name=example); fi
+          uvx copier copy "${args[@]}" . "$RUNNER_TEMP/out"
+      - name: Validate manifest
+        run: |
+          repo=$(python3 -c "import tomllib;print(tomllib.load(open('$RUNNER_TEMP/out/pyproject.toml','rb'))['project']['name'])")
+          python3 .xfc-ci/ci/validate_manifest.py "$RUNNER_TEMP/out" --repo "$repo"
+      - name: Lint
+        working-directory: ${{ runner.temp }}/out
+        run: |
+          uvx ruff check .
+          uvx ruff format --check .
+      - name: Test
+        working-directory: ${{ runner.temp }}/out
+        # Only the package itself is needed by the scaffold's tests, so xfc-core isn't installed.
+        run: PYTHONPATH=src uv run --no-project --with pytest pytest -q
