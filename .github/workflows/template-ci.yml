@@ -41,7 +41,9 @@ jobs:
       - name: Validate manifest
         run: |
           repo=$(python3 -c "import tomllib;print(tomllib.load(open('$RUNNER_TEMP/out/pyproject.toml','rb'))['project']['name'])")
-          python3 .xfc-ci/ci/validate_manifest.py "$RUNNER_TEMP/out" --repo "$repo"
+          uv run --no-project \
+            --with "xfc-core @ git+https://github.com/XFileConverter/xfc-core@$(cat .xfc-ci/ci/core-ref)" \
+            python -m xfc_core.manifest validate "$RUNNER_TEMP/out" --repo "$repo"
       - name: Lint
         working-directory: ${{ runner.temp }}/out
         run: |
