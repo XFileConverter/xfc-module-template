@@ -51,5 +51,4 @@ jobs:
           uvx ruff format --check .
       - name: Test
         working-directory: ${{ runner.temp }}/out
-        # Only the package itself is needed by the scaffold's tests, so xfc-core isn't installed.
         run: uv run pytest -q  # the rendered project's own environment (includes xfc-core)
