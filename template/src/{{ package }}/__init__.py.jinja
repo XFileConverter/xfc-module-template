@@ -1,6 +1,9 @@
+{%- set lines = description | wordwrap(96, break_long_words=false) -%}
 {%- if description | length <= 94 -%}
 """{{ description }}"""
+{%- elif "\n" not in lines -%}
+"""{{ description }}"""  # noqa: E501
 {%- else -%}
-"""{{ description | wordwrap(96) }}
+"""{{ lines }}
 """
 {%- endif %}
