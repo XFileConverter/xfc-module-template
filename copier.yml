@@ -46,6 +46,15 @@ author:
   help: Author or copyright holder (used in the license)
   default: XFileConverter contributors
 
+github_owner:
+  type: str
+  help: GitHub user or organization that will own the repository
+  default: XFileConverter
+  validator: >-
+    {% if not (github_owner | regex_search('^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$')) %}
+    Not a GitHub user or organization name.
+    {% endif %}
+
 core_requirement:
   type: str
   help: Supported xfc-core versions
@@ -90,8 +99,9 @@ _message_after_copy: |
   Next steps:
     cd {{ _copier_conf.dst_path }}
     git init -b main && uv lock && git add -A && git commit -m "Initial scaffold"
-    gh repo create XFileConverter/{{ repo_name }} --public --source . --push
-  (xfc-dev's `./xfcdev.py new-module` does all of this for you.)
+    gh repo create {{ github_owner }}/{{ repo_name }} --public --source . --push
+  (`xfc-devkit new` in an XFileConverter installation, or xfc-dev's `./xfcdev.py new-module`,
+  does all of this for you.)
   {%- if license != 'MIT' %}
 
   Add the full {{ license }} license text as LICENSE (https://spdx.org/licenses/{{ license }}.html).
