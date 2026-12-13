@@ -21,6 +21,7 @@ Repository = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "ruff>=0.14",
 {%- if kind != 'core' %}
     "xfc-core",  # provided by the manager at runtime; installed here only for development
 {%- endif %}
