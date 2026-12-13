@@ -28,12 +28,19 @@ name:
     Use lowercase letters and digits, separated by single dashes.
     {% elif kind == 'entrypoint' and name in ['core', 'manager', 'dev', 'docs', 'registry', 'module-template', 'launcher-stub', 'distribution', 'conv', 'format', 'lib'] %}
     "{{ name }}" collides with an infrastructure repo name.
+    {% elif kind == 'entrypoint' and (name | regex_search('^(conv|format|lib)-')) %}
+    Entry point names can't start with conv-, format- or lib-: xfc-{{ name }} would look like the repository of another kind of module.
     {% endif %}
 
 description:
   type: str
   help: One-line description (shown in the registry)
-  validator: "{% if not description.strip() %}Please write a short description.{% endif %}"
+  validator: >-
+    {% if not description.strip() %}
+    Please write a short description.
+    {% elif description | regex_search('[\x00-\x1f\x7f]') %}
+    Use a single line of text, without tabs or other control characters.
+    {% endif %}
 
 license:
   type: str
@@ -87,6 +94,15 @@ package:
   type: str
   when: false
   default: "{{ repo_name | replace('-', '_') }}"
+
+# The description with \ and " escaped: valid inside a TOML basic string ("...") and inside a
+# Python docstring ("""...""", even when the description ends with a quote). The validator keeps
+# control characters (newlines, tabs) out, so nothing else needs escaping.
+escaped_description:
+  type: str
+  when: false
+  default: >-
+    {{ description | replace('\\', '\\\\') | replace('"', '\\"') }}
 
 class_name:
   type: str

@@ -11,10 +11,10 @@ from xfc_core.converter import Converter, Job, Progress, Result
 
 
 class {{ class_name }}Converter(Converter):
-{%- if description | length <= 90 %}
-    """{{ description }}"""
+{%- if escaped_description | length <= 90 %}
+    """{{ escaped_description }}"""
 {%- else %}
-    """{{ description | wordwrap(88) | indent(4) }}
+    """{{ escaped_description | wordwrap(88, break_long_words=false) | indent(4) }}
     """
 {%- endif %}
 

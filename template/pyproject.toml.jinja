@@ -1,7 +1,7 @@
 [project]
 name = "{{ repo_name }}"
 version = "0.1.0"
-description = "{{ description }}"
+description = "{{ escaped_description }}"
 readme = "README.md"
 license = "{{ license }}"
 requires-python = ">={{ python_min }}"
@@ -76,7 +76,7 @@ entry = "{{ package }}.plugin:{{ class_name }}Converter"
 id = "xfc/{{ name }}"
 internal = true
 version = 1
-label = "{{ description }}"
+label = "{{ escaped_description }}"
 # The class that carries this format between processes, with __xfc_dump__() and
 # __xfc_load__(meta, buffers); see xfc-core's DESIGN.md.
 # api = "{{ package }}.api:{{ class_name }}"
